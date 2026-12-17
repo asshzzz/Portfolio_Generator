@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="<%= profile.summary || `${profile.name}'s portfolio` %>">
+    <title><%= profile.name %> — Portfolio</title>
+    <style><%- stylesheet %></style>
+  </head>
+  <body>
+    <main class="portfolio">
+      <header class="hero">
+        <p class="eyebrow">Portfolio</p>
+        <h1><%= profile.name %></h1>
+        <% if (profile.title) { %><p class="title"><%= profile.title %></p><% } %>
+        <% if (profile.location) { %><p class="muted location"><%= profile.location %></p><% } %>
+      </header>
+      <% if (profile.summary) { %>
+        <section><h2>About Me</h2><p class="summary"><%= profile.summary %></p></section>
+      <% } %>
+      <% if (profile.education.length) { %>
+        <section><h2>Education</h2><% profile.education.forEach((item) => { %>
+          <article><div class="item-heading"><h3><%= item.degree %></h3><span><%= item.period %></span></div>
+            <p class="muted"><%= item.institution %></p><% if (item.details) { %><p><%= item.details %></p><% } %>
+          </article>
+        <% }) %></section>
+      <% } %>
+      <% if (profile.experience.length) { %>
+        <section><h2>Work Experience &amp; Internships</h2><% profile.experience.forEach((item) => { %>
+          <article><div class="item-heading"><h3><%= item.role %></h3><span><%= item.period %></span></div>
+            <% if (item.company || item.location) { %><p class="muted"><%= [item.company, item.location].filter(Boolean).join(' · ') %></p><% } %>
+            <% if (item.description) { %><p><%= item.description %></p><% } %>
+          </article>
+        <% }) %></section>
+      <% } %>
+      <% if (profile.skills.length) { %>
+        <section><h2>Technical &amp; Professional Skills</h2><ul class="skills"><% profile.skills.forEach((skill) => { %><li><%= skill %></li><% }) %></ul></section>
+      <% } %>
+      <% if (profile.projects.length) { %>
+        <section><h2>Projects</h2><% profile.projects.forEach((item) => { %>
+          <article><h3><%= item.name %></h3><% if (item.description) { %><p><%= item.description %></p><% } %>
+            <% if (/^https?:\/\//i.test(item.url)) { %><a href="<%= item.url %>" target="_blank" rel="noreferrer">View project</a><% } %>
+          </article>
+        <% }) %></section>
+      <% } %>
+      <% if (profile.certifications.length) { %>
+        <section><h2>Certifications</h2><ul class="details-list"><% profile.certifications.forEach((item) => { %><li><%= item %></li><% }) %></ul></section>
+      <% } %>
+      <% if (profile.achievements.length) { %>
+        <section><h2>Achievements</h2><ul class="details-list"><% profile.achievements.forEach((item) => { %><li><%= item %></li><% }) %></ul></section>
+      <% } %>
+      <% if (profile.email || profile.phone || profile.location || profile.links.length) { %>
+        <section class="contact-section"><h2>Contact Information &amp; Professional Links</h2>
+        <div class="contact">
+          <% if (profile.location) { %><span><%= profile.location %></span><% } %>
+          <% if (profile.email) { %><a href="mailto:<%= profile.email %>"><%= profile.email %></a><% } %>
+          <% if (profile.phone) { %><a href="tel:<%= profile.phone.replace(/[^\d+]/g, '') %>"><%= profile.phone %></a><% } %>
+          <% profile.links.forEach((link) => { %>
+            <% if (/^https?:\/\//i.test(link.url)) { %><a href="<%= link.url %>" target="_blank" rel="noreferrer"><%= link.label || link.url %></a><% } %>
+          <% }) %>
+        </div>
+        </section>
+      <% } %>
+    </main>
+  </body>
+</html>
