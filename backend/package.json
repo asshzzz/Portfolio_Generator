@@ -1,5 +1,5 @@
 {
-  "name": "resume-to-portfolio-backend",
+  "name": "portify-backend",
   "version": "1.0.0",
   "private": true,
   "description": "Resume parsing and static portfolio generation API",

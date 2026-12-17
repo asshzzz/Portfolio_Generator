@@ -1,27 +1,33 @@
-const { llmApiKey } = require('../config/env');
+const { geminiApiKey } = require('../config/env');
 const extractionPrompt = require('../prompts/extractResume.prompt');
 
-async function extractWithLlm(text) {
-  if (!llmApiKey) {
-    throw new Error('LLM_API_KEY is not configured');
-  }
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
 
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+async function extractWithModel(model, text) {
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${llmApiKey}`,
+      'x-goog-api-key': geminiApiKey,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'gpt-4o-mini',
-      temperature: 0,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: extractionPrompt },
-        { role: 'user', content: text.slice(0, 30000) },
-      ],
+      systemInstruction: {
+        parts: [{ text: extractionPrompt }],
+      },
+      contents: [{
+        role: 'user',
+        parts: [{ text: text.slice(0, 30000) }],
+      }],
+      generationConfig: {
+        temperature: 0,
+        maxOutputTokens: 4096,
+        responseMimeType: 'application/json',
+      },
     }),
-  });
+    },
+  );
 
   if (!response.ok) {
     const responseText = await response.text();
@@ -33,19 +39,46 @@ async function extractWithLlm(text) {
     }
 
     const apiError = errorPayload && errorPayload.error;
-    const code = apiError && typeof apiError.code === 'string' ? ` (${apiError.code})` : '';
+    const code = apiError && typeof apiError.status === 'string'
+      ? ` (${apiError.status})`
+      : '';
     const message = apiError && typeof apiError.message === 'string'
       ? apiError.message
       : responseText.trim().slice(0, 400) || 'No error details were provided.';
-    throw new Error(`LLM service returned HTTP ${response.status}${code}: ${message}`);
+    const error = new Error(`Gemini API returned HTTP ${response.status}${code}: ${message}`);
+    error.statusCode = response.status;
+    throw error;
   }
 
   const payload = await response.json();
-  const content = payload.choices && payload.choices[0] && payload.choices[0].message.content;
+  const content = payload.candidates
+    ?.flatMap((candidate) => candidate.content?.parts || [])
+    .map((part) => part.text || '')
+    .join('')
+    .trim();
+
   if (!content) {
-    throw new Error('LLM service returned an empty response');
+    throw new Error('Gemini API returned an empty response');
   }
   return JSON.parse(content);
+}
+
+async function extractWithLlm(text) {
+  if (!geminiApiKey) {
+    throw new Error('GEMINI_API_KEY is not configured');
+  }
+
+  for (let index = 0; index < MODELS.length; index += 1) {
+    try {
+      return await extractWithModel(MODELS[index], text);
+    } catch (error) {
+      if (error.statusCode !== 503 || index === MODELS.length - 1) {
+        throw error;
+      }
+    }
+  }
+
+  throw new Error('Gemini extraction failed for all configured models');
 }
 
 module.exports = extractWithLlm;

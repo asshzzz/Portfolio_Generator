@@ -1,4 +1,5 @@
 const multer = require('multer');
+const AppError = require('../utils/AppError');
 
 function errorHandler(error, _req, res, _next) {
   if (error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE') {
@@ -6,11 +7,12 @@ function errorHandler(error, _req, res, _next) {
   }
 
   const status = Number.isInteger(error.statusCode) ? error.statusCode : 500;
+  const message = error instanceof AppError ? error.message : 'An unexpected server error occurred.';
   if (status >= 500) {
     console.error(error);
   }
   return res.status(status).json({
-    error: status >= 500 ? 'An unexpected server error occurred.' : error.message,
+    error: message,
   });
 }
 

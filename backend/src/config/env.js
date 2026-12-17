@@ -11,5 +11,5 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 module.exports = {
   port,
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
-  llmApiKey: process.env.LLM_API_KEY || '',
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
 };

@@ -5,7 +5,6 @@ const AppError = require('../utils/AppError');
 const { validateProfile } = require('../utils/schema');
 const parsePdf = require('../services/pdfParser.service');
 const extractWithLlm = require('../services/llmExtractor.service');
-const extractFallback = require('../services/fallbackExtractor.service');
 const buildProfile = require('../services/profileBuilder.service');
 const generatePortfolio = require('../services/portfolioGenerator.service');
 const cleanup = require('../utils/cleanup');
@@ -27,8 +26,8 @@ async function uploadResume(req, res, next) {
     try {
       extracted = await extractWithLlm(rawText);
     } catch (error) {
-      console.warn(`LLM extraction unavailable; using local extraction: ${error.message}`);
-      extracted = extractFallback(rawText);
+      const statusCode = error.message === 'GEMINI_API_KEY is not configured' ? 503 : 502;
+      throw new AppError(`Gemini resume extraction failed: ${error.message}`, statusCode);
     }
 
     const profile = buildProfile(extracted);
